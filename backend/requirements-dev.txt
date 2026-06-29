@@ -1,0 +1,4 @@
+# Full dev requirements — includes local Whisper for offline transcription.
+# Install with: pip install -r requirements-dev.txt
+-r requirements.txt
+openai-whisper==20250625

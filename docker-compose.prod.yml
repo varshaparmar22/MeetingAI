@@ -1,0 +1,41 @@
+# Production compose — used on the EC2 host.
+# Pulls the backend image from ECR instead of building from source.
+# ECR_REGISTRY, ECR_REPOSITORY, and IMAGE_TAG are set in ~/meetingmind/.env.deploy
+# by the CI/CD pipeline before each restart.
+
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: meetingmind-db
+    restart: always
+    environment:
+      POSTGRES_USER:     ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB:       ${POSTGRES_DB:-meetingmind}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test:     ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout:  5s
+      retries:  10
+
+  backend:
+    image: ${ECR_REGISTRY}/${ECR_REPOSITORY}:${IMAGE_TAG:-latest}
+    container_name: meetingmind-backend
+    restart: always
+    ports:
+      - "8000:8000"
+    env_file:
+      - .env          # app secrets — managed on the server, NOT in git
+    environment:
+      POSTGRES_SERVER:   db
+      POSTGRES_USER:     ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB:       ${POSTGRES_DB:-meetingmind}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  postgres_data:

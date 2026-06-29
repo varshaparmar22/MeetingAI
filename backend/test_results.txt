@@ -1,0 +1,45 @@
+============================= test session starts =============================
+platform win32 -- Python 3.10.0, pytest-8.2.2, pluggy-1.6.0 -- C:\Users\Varsha Parmar\AppData\Local\Programs\Python\Python310\python.exe
+cachedir: .pytest_cache
+rootdir: C:\Users\Varsha Parmar\My-Projects\Fiverr-SAAS\Meeting-MasterMind-AI\backend
+plugins: anyio-4.13.0, langsmith-0.7.32
+collecting ... collected 36 items
+
+tests/test_auth.py::TestAuthEndpoints::test_register_success PASSED      [  2%]
+tests/test_auth.py::TestAuthEndpoints::test_register_duplicate_email PASSED [  5%]
+tests/test_auth.py::TestAuthEndpoints::test_register_missing_email PASSED [  8%]
+tests/test_auth.py::TestAuthEndpoints::test_register_invalid_email PASSED [ 11%]
+tests/test_auth.py::TestAuthEndpoints::test_login_success PASSED         [ 13%]
+tests/test_auth.py::TestAuthEndpoints::test_login_wrong_password PASSED  [ 16%]
+tests/test_auth.py::TestAuthEndpoints::test_login_nonexistent_user PASSED [ 19%]
+tests/test_auth.py::TestAuthEndpoints::test_get_current_user PASSED      [ 22%]
+tests/test_auth.py::TestAuthEndpoints::test_get_current_user_no_token PASSED [ 25%]
+tests/test_auth.py::TestAuthEndpoints::test_get_current_user_invalid_token PASSED [ 27%]
+tests/test_auth.py::TestAuthEndpoints::test_refresh_token PASSED         [ 30%]
+tests/test_auth.py::TestAuthEndpoints::test_refresh_token_missing PASSED [ 33%]
+tests/test_auth.py::TestAuthEndpoints::test_logout PASSED                [ 36%]
+tests/test_auth.py::TestAuthEndpoints::test_logout_clears_cookie PASSED  [ 38%]
+tests/test_meetings.py::TestMeetingEndpoints::test_upload_meeting_success PASSED [ 41%]
+tests/test_meetings.py::TestMeetingEndpoints::test_upload_meeting_supported_formats PASSED [ 44%]
+tests/test_meetings.py::TestMeetingEndpoints::test_upload_meeting_unsupported_format PASSED [ 47%]
+tests/test_meetings.py::TestMeetingEndpoints::test_upload_meeting_no_title PASSED [ 50%]
+tests/test_meetings.py::TestMeetingEndpoints::test_upload_meeting_requires_auth PASSED [ 52%]
+tests/test_meetings.py::TestMeetingEndpoints::test_upload_meeting_requires_workspace_header PASSED [ 55%]
+tests/test_meetings.py::TestMeetingEndpoints::test_upload_meeting_invalid_workspace PASSED [ 58%]
+tests/test_meetings.py::TestMeetingEndpoints::test_list_meetings_success PASSED [ 61%]
+tests/test_meetings.py::TestMeetingEndpoints::test_list_meetings_empty PASSED [ 63%]
+tests/test_meetings.py::TestMeetingEndpoints::test_list_meetings_requires_auth PASSED [ 66%]
+tests/test_meetings.py::TestMeetingEndpoints::test_list_meetings_requires_workspace_header PASSED [ 69%]
+tests/test_meetings.py::TestMeetingEndpoints::test_upload_meeting_case_insensitive_extension PASSED [ 72%]
+tests/test_meetings.py::TestMeetingEndpoints::test_meeting_creation_sets_correct_workspace PASSED [ 75%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_create_workspace_success PASSED [ 77%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_create_workspace_requires_auth PASSED [ 80%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_create_workspace_duplicate_slug PASSED [ 83%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_create_workspace_missing_fields PASSED [ 86%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_list_workspaces_success PASSED [ 88%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_list_workspaces_empty PASSED [ 91%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_list_workspaces_requires_auth PASSED [ 94%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_workspace_includes_user_role PASSED [ 97%]
+tests/test_workspaces.py::TestWorkspaceEndpoints::test_creator_is_owner PASSED [100%]
+
+============================= 36 passed in 24.95s =============================
