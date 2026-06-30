@@ -1,6 +1,7 @@
 # Environment variables
 .env
 backend/.env
+backend/.env-production
 .env.local
 .env.*.local
 
@@ -54,3 +55,5 @@ yarn-error.log*
 PROJECT_OVERVIEW.md
 claude-explore.txt
 stripinfo.txt
+AWS_DEPLOYMENT_GUIDE.md
+meetingmind-deploy_accessKeys.csv
