@@ -51,6 +51,11 @@ class AWSTranscribeService:
         self._s3 = boto3.client("s3", **session_kwargs)
         self._bucket = settings.AWS_S3_BUCKET_NAME
         self._language_code = settings.AWS_TRANSCRIBE_LANGUAGE_CODE
+        self._language_options = [
+            code.strip()
+            for code in settings.AWS_TRANSCRIBE_LANGUAGE_OPTIONS.split(",")
+            if code.strip()
+        ]
         self._output_prefix = settings.AWS_TRANSCRIBE_OUTPUT_PREFIX
 
     # ------------------------------------------------------------------
@@ -115,17 +120,24 @@ class AWSTranscribeService:
 
     def _start_job(self, job_name: str, input_key: str, output_key: str) -> None:
         logger.info("Starting AWS Transcribe job: %s", job_name)
-        self._transcribe.start_transcription_job(
+        job_kwargs: Dict[str, object] = dict(
             TranscriptionJobName=job_name,
             Media={"MediaFileUri": f"s3://{self._bucket}/{input_key}"},
             OutputBucketName=self._bucket,
             OutputKey=output_key,
-            LanguageCode=self._language_code,
             Settings={
                 "ShowSpeakerLabels": True,
                 "MaxSpeakerLabels": 10,
             },
         )
+        if self._language_options:
+            # Code-switched audio (e.g. Hindi+English): let Transcribe detect and
+            # switch between the listed languages within the same recording.
+            job_kwargs["IdentifyMultipleLanguages"] = True
+            job_kwargs["LanguageOptions"] = self._language_options
+        else:
+            job_kwargs["LanguageCode"] = self._language_code
+        self._transcribe.start_transcription_job(**job_kwargs)
 
     def _await_job(self, job_name: str, output_key: str) -> str:
         """Poll until the job completes, then return formatted transcript text."""

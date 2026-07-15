@@ -86,6 +86,9 @@ class Settings(BaseSettings):
 
     # AWS Transcribe settings (only used when TRANSCRIPTION_SERVICE=aws_transcribe)
     AWS_TRANSCRIBE_LANGUAGE_CODE: str = "en-US"
+    # Comma-separated codes for code-switched audio (e.g. "hi-IN,en-IN" for Hindi+English
+    # meetings). When set, jobs use IdentifyMultipleLanguages and LANGUAGE_CODE is ignored.
+    AWS_TRANSCRIBE_LANGUAGE_OPTIONS: str = ""
     AWS_TRANSCRIBE_OUTPUT_PREFIX: str = "transcribe-output"  # S3 prefix for result JSON files
 
     @property

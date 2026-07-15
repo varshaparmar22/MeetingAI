@@ -82,7 +82,7 @@ export function UploadZone() {
 
   if (success) {
     return (
-      <div className="flex flex-col items-center gap-3 rounded-xl border border-green-200 bg-green-50 p-10 text-center">
+      <div className="flex flex-col items-center gap-3 rounded-2xl border border-green-200 bg-green-50 p-10 text-center animate-fade-up">
         <CheckCircle className="h-10 w-10 text-green-500" />
         <p className="font-medium text-green-700">Upload successful!</p>
         <p className="text-sm text-green-600">Your meeting is queued for processing.</p>
@@ -107,12 +107,12 @@ export function UploadZone() {
         onDrop={handleDrop}
         onClick={() => inputRef.current?.click()}
         className={cn(
-          "cursor-pointer rounded-xl border-2 border-dashed p-10 text-center transition-colors",
+          "cursor-pointer rounded-2xl border-2 border-dashed p-10 text-center transition-all duration-200",
           dragOver
-            ? "border-emerald-400 bg-emerald-50"
+            ? "scale-[1.01] border-emerald-400 bg-emerald-50"
             : file
             ? "border-green-400 bg-green-50"
-            : "border-gray-300 hover:border-emerald-300 hover:bg-gray-50"
+            : "border-gray-300 bg-white/60 hover:border-emerald-300 hover:bg-emerald-50/40"
         )}
       >
         <input
@@ -141,7 +141,9 @@ export function UploadZone() {
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2">
-            <Upload className="h-8 w-8 text-gray-400" />
+            <div className="mb-1 flex h-12 w-12 items-center justify-center rounded-2xl bg-emerald-50 ring-1 ring-inset ring-emerald-600/10">
+              <Upload className="h-6 w-6 text-emerald-500" />
+            </div>
             <p className="text-sm font-medium text-gray-700">Drop your recording here</p>
             <p className="text-xs text-gray-400">or click to browse</p>
             <p className="mt-2 text-xs text-gray-400">{ACCEPTED.join(" · ")} · Max 500 MB</p>
@@ -176,7 +178,7 @@ export function UploadZone() {
         <div className="space-y-1.5">
           <div className="h-2 w-full overflow-hidden rounded-full bg-gray-100">
             <div
-              className="h-full bg-emerald-500 transition-all duration-200"
+              className="h-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-500 transition-all duration-200"
               style={{ width: `${progress}%` }}
             />
           </div>

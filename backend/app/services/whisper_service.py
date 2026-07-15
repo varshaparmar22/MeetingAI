@@ -41,9 +41,9 @@ class WhisperService:
 
         if self.use_local:
             try:
-                # Load base model for development (efficient)
-                self.model = whisper.load_model("base", device="cpu")
-                logger.info("Loaded local Whisper base model")
+                # Model size from config — use "small" or larger for good Hindi/Hinglish accuracy
+                self.model = whisper.load_model(settings.WHISPER_LOCAL_MODEL, device="cpu")
+                logger.info(f"Loaded local Whisper {settings.WHISPER_LOCAL_MODEL} model")
             except Exception as e:
                 logger.error(f"Failed to load local Whisper: {e}")
                 self.use_local = False
@@ -77,14 +77,14 @@ class WhisperService:
             logger.info(f"Transcribing locally: {audio_file_path}")
 
             # Transcribe
-            result = self.model.transcribe(audio_file_path, language="en")
+            result = self.model.transcribe(audio_file_path)
             transcript = result["text"]
 
             logger.info(f"Local transcription complete: {len(transcript)} chars")
             return {
                 "success": True,
                 "transcript": transcript,
-                "model": "whisper-base (local)",
+                "model": f"whisper-{settings.WHISPER_LOCAL_MODEL} (local)",
                 "cost": 0.0,  # Free!
             }
 

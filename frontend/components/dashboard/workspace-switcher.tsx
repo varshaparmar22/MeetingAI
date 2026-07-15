@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Plus, Building2, ChevronDown } from "lucide-react";
+import { Plus } from "lucide-react";
 import { workspaceApi } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/button";
@@ -40,13 +40,10 @@ export function WorkspaceSwitcher() {
   });
 
   const workspaces: Workspace[] = data?.data ?? [];
-  const active = workspaces.find((w) => w.id === activeWorkspaceId);
 
-  const { register, handleSubmit, reset, watch, setValue, formState: { errors } } = useForm<FormData>({
+  const { register, handleSubmit, reset, setValue, formState: { errors } } = useForm<FormData>({
     resolver: zodResolver(schema),
   });
-
-  const nameValue = watch("name", "");
 
   const { mutate: createWs, isPending } = useMutation({
     mutationFn: (d: FormData) => workspaceApi.create(d),
@@ -111,26 +108,37 @@ export function WorkspaceSwitcher() {
     <div className="space-y-3">
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium uppercase tracking-wide text-gray-400">Workspace</span>
-        <button onClick={() => setShowCreate(true)} className="rounded p-1 text-gray-400 hover:text-emerald-600 transition-colors">
+        <button onClick={() => setShowCreate(true)} className="rounded-lg p-1 text-gray-400 hover:bg-emerald-50 hover:text-emerald-600 transition-colors">
           <Plus className="h-4 w-4" />
         </button>
       </div>
       <div className="space-y-1">
-        {workspaces.map((ws) => (
-          <button
-            key={ws.id}
-            onClick={() => setWorkspace(ws.id)}
-            className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors ${
-              ws.id === activeWorkspaceId
-                ? "bg-emerald-50 text-emerald-700 font-medium"
-                : "text-gray-600 hover:bg-gray-50"
-            }`}
-          >
-            <Building2 className="h-4 w-4 flex-shrink-0" />
-            <span className="truncate">{ws.name}</span>
-            <span className="ml-auto text-xs opacity-60">{ws.role}</span>
-          </button>
-        ))}
+        {workspaces.map((ws) => {
+          const active = ws.id === activeWorkspaceId;
+          return (
+            <button
+              key={ws.id}
+              onClick={() => setWorkspace(ws.id)}
+              className={`flex w-full items-center gap-3 rounded-xl px-2.5 py-2 text-left text-sm transition-all duration-200 ${
+                active
+                  ? "bg-emerald-50 text-emerald-800 font-medium ring-1 ring-inset ring-emerald-600/15"
+                  : "text-gray-600 hover:bg-gray-50"
+              }`}
+            >
+              <span
+                className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-lg text-xs font-semibold ${
+                  active
+                    ? "bg-gradient-to-br from-emerald-400 to-teal-600 text-white shadow-sm shadow-emerald-500/25"
+                    : "bg-gray-100 text-gray-500"
+                }`}
+              >
+                {ws.name.charAt(0).toUpperCase()}
+              </span>
+              <span className="truncate">{ws.name}</span>
+              <span className="ml-auto text-xs capitalize opacity-60">{ws.role}</span>
+            </button>
+          );
+        })}
       </div>
     </div>
   );

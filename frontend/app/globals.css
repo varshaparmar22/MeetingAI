@@ -5,6 +5,21 @@
   --font-mono: var(--font-geist-mono);
 }
 
+@theme {
+  --animate-fade-up: fade-up 0.45s ease-out both;
+
+  @keyframes fade-up {
+    from {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -13,4 +28,36 @@ body {
   font-family: var(--font-geist-sans), system-ui, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+::selection {
+  background-color: theme(--color-emerald-200);
+  color: theme(--color-emerald-950);
+}
+
+/* Hide the Next.js dev-tools indicator (dev mode only; also hides the dev error overlay) */
+nextjs-portal {
+  display: none !important;
+}
+
+/* Hide the injected tropical-island logo element */
+tropical-logo {
+  display: none !important;
+}
+
+/* Slim, unobtrusive scrollbars */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: theme(--color-gray-300) transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  border-radius: 9999px;
+  background-color: theme(--color-gray-300);
+}
+*::-webkit-scrollbar-track {
+  background: transparent;
 }

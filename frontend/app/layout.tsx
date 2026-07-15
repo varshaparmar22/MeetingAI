@@ -14,7 +14,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full`}>
-      <body className="h-full antialiased bg-gray-50">
+      <body className="h-full antialiased bg-slate-50">
         <QueryProvider>{children}</QueryProvider>
       </body>
     </html>

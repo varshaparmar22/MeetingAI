@@ -77,9 +77,11 @@ export function MeetingList() {
 
   if (meetings.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed border-gray-300 p-12 text-center">
-        <FileAudio className="mx-auto mb-3 h-10 w-10 text-gray-300" />
-        <p className="text-sm font-medium text-gray-600">No meetings yet</p>
+      <div className="rounded-2xl border border-dashed border-gray-300 bg-white/60 p-12 text-center">
+        <div className="mx-auto mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-emerald-50 ring-1 ring-inset ring-emerald-600/10">
+          <FileAudio className="h-7 w-7 text-emerald-500" />
+        </div>
+        <p className="text-sm font-medium text-gray-700">No meetings yet</p>
         <p className="mt-1 text-xs text-gray-400">Upload your first meeting recording to get started.</p>
       </div>
     );
@@ -113,10 +115,10 @@ export function MeetingList() {
             <button
               key={s}
               onClick={() => setStatusFilter(s)}
-              className={`whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium capitalize transition-colors ${
+              className={`whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-medium capitalize transition-all duration-200 ${
                 statusFilter === s
-                  ? "bg-emerald-600 text-white"
-                  : "bg-gray-100 text-gray-600 hover:bg-gray-200"
+                  ? "bg-gradient-to-b from-emerald-500 to-emerald-600 text-white shadow-sm shadow-emerald-600/25"
+                  : "bg-white text-gray-600 ring-1 ring-inset ring-gray-200 hover:bg-gray-50 hover:text-gray-900"
               }`}
             >
               {s}
@@ -130,9 +132,9 @@ export function MeetingList() {
           No meetings match your search.
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-xl border border-gray-200 bg-white">
+        <div className="overflow-x-auto rounded-2xl border border-gray-200/80 bg-white shadow-[0_1px_2px_rgba(16,24,40,0.04),0_8px_24px_-8px_rgba(16,24,40,0.08)]">
           <table className="w-full min-w-[480px] text-sm">
-            <thead className="bg-gray-50 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
+            <thead className="bg-gray-50/80 text-left text-xs font-medium uppercase tracking-wide text-gray-500">
               <tr>
                 <th className="px-4 py-3">Title</th>
                 <th className="px-4 py-3">Status</th>
@@ -146,14 +148,18 @@ export function MeetingList() {
                   <tr
                     key={m.id}
                     onClick={() => router.push(`/meetings/${m.id}`)}
-                    className="cursor-pointer hover:bg-gray-50 transition-colors"
+                    className="cursor-pointer transition-colors hover:bg-emerald-50/40"
                   >
                     <td className="px-4 py-3">
-                      <div className="flex items-center gap-2">
-                        <FileAudio className="h-4 w-4 flex-shrink-0 text-emerald-400" />
-                        <span className="font-medium text-gray-800 truncate max-w-xs">{m.title}</span>
+                      <div className="flex items-center gap-3">
+                        <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center rounded-lg bg-emerald-50 ring-1 ring-inset ring-emerald-600/10">
+                          <FileAudio className="h-4 w-4 text-emerald-600" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block max-w-xs truncate font-medium text-gray-800">{m.title}</span>
+                          {m.original_filename && <p className="truncate text-xs text-gray-400">{m.original_filename}</p>}
+                        </div>
                       </div>
-                      {m.original_filename && <p className="mt-0.5 pl-6 text-xs text-gray-400">{m.original_filename}</p>}
                     </td>
                     <td className="px-4 py-3">
                       <Badge variant={cfg.variant} className="gap-1">

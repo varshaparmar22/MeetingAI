@@ -2,6 +2,7 @@
 .env
 backend/.env
 backend/.env-production
+backend/app/core/config_secrets_manager.py
 .env.local
 .env.*.local
 
@@ -57,3 +58,10 @@ claude-explore.txt
 stripinfo.txt
 AWS_DEPLOYMENT_GUIDE.md
 meetingmind-deploy_accessKeys.csv
+
+# Local files containing live secrets — never commit
+RENDER_DEPLOYMENT_GUIDE.md
+backend/meetingmind-prod.env
+backend/.env-updatedat2110
+secrets-local-backup.txt
+frontend/cmd_lineup_deployment.txt
