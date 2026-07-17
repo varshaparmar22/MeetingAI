@@ -2,11 +2,12 @@
 
 import { useState, useRef, useCallback } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
-import { Upload, FileAudio, CheckCircle, X } from "lucide-react";
+import { Upload, FileAudio, X } from "lucide-react";
 import { meetingApi } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
 import { Button } from "@/components/ui/button";
@@ -24,11 +25,11 @@ type FormData = z.infer<typeof schema>;
 
 export function UploadZone() {
   const qc = useQueryClient();
+  const router = useRouter();
   const { activeWorkspaceId } = useAuthStore();
   const [file, setFile] = useState<File | null>(null);
   const [dragOver, setDragOver] = useState(false);
   const [fileError, setFileError] = useState<string | null>(null);
-  const [success, setSuccess] = useState(false);
   const [progress, setProgress] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
 
@@ -64,11 +65,11 @@ export function UploadZone() {
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ["meetings", activeWorkspaceId] });
-      setSuccess(true);
       setFile(null);
       setProgress(0);
       reset();
-      setTimeout(() => setSuccess(false), 3000);
+      // Navigate to dashboard so user sees the meeting with "processing" status
+      router.push("/dashboard");
     },
   });
 
@@ -80,18 +81,6 @@ export function UploadZone() {
     );
   }
 
-  if (success) {
-    return (
-      <div className="flex flex-col items-center gap-3 rounded-2xl border border-green-200 bg-green-50 p-10 text-center animate-fade-up">
-        <CheckCircle className="h-10 w-10 text-green-500" />
-        <p className="font-medium text-green-700">Upload successful!</p>
-        <p className="text-sm text-green-600">Your meeting is queued for processing.</p>
-        <Button variant="outline" size="sm" onClick={() => setSuccess(false)}>
-          Upload another
-        </Button>
-      </div>
-    );
-  }
 
   return (
     <form onSubmit={handleSubmit((d) => mutate(d))} className="space-y-5">

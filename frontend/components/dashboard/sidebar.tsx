@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { LayoutDashboard, Upload, FileText, Settings, Users, CreditCard, X, AudioLines } from "lucide-react";
+import { LayoutDashboard, Upload, FileText, Settings, Users, CreditCard, X, AudioLines, Contact } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useUiStore } from "@/store/ui";
 
@@ -11,6 +11,7 @@ const links = [
   { href: "/meetings", label: "Meetings", icon: FileText },
   { href: "/upload", label: "Upload", icon: Upload },
   { href: "/workspace", label: "Workspace", icon: Users },
+  { href: "/employees", label: "Employees", icon: Contact },
   { href: "/billing", label: "Billing", icon: CreditCard },
   { href: "/settings", label: "Settings", icon: Settings },
 ];

@@ -133,7 +133,9 @@ export function WorkspaceSettings() {
   }
 
   return (
-    <div className="mx-auto max-w-2xl space-y-5">
+    <div className="space-y-5">
+      {/* General + Members, side by side on wide screens */}
+      <div className="grid items-start gap-5 lg:grid-cols-2">
       {/* General */}
       <Card>
         <CardHeader>
@@ -264,6 +266,7 @@ export function WorkspaceSettings() {
           {apiError(removeMember.error) && <p className="text-sm text-red-600">{apiError(removeMember.error)}</p>}
         </CardContent>
       </Card>
+      </div>
 
       {/* Danger zone */}
       {isOwner && (

@@ -119,6 +119,10 @@ export const meetingApi = {
     api.get(`/meetings/${id}`, wsHeader(workspaceId)),
   jobStatus: (workspaceId: string, id: string) =>
     api.get(`/meetings/${id}/job-status`, wsHeader(workspaceId)),
+  assignments: (workspaceId: string, id: string) =>
+    api.get(`/meetings/${id}/assignments`, wsHeader(workspaceId)),
+  sendAssignments: (workspaceId: string, id: string) =>
+    api.post(`/meetings/${id}/assignments/send`, {}, wsHeader(workspaceId)),
   remove: (workspaceId: string, id: string) =>
     api.delete(`/meetings/${id}`, wsHeader(workspaceId)),
   upload: (
@@ -139,6 +143,25 @@ export const meetingApi = {
         if (onUploadProgress && e.total) {
           onUploadProgress(Math.round((e.loaded / e.total) * 100));
         }
+      },
+    });
+  },
+};
+
+// ── Employees ─────────────────────────────────────────────────────────────────
+export const employeeApi = {
+  list: (workspaceId: string) => api.get("/employees", wsHeader(workspaceId)),
+  create: (workspaceId: string, body: { name: string; email: string; department?: string }) =>
+    api.post("/employees", body, wsHeader(workspaceId)),
+  remove: (workspaceId: string, id: string) =>
+    api.delete(`/employees/${id}`, wsHeader(workspaceId)),
+  importFile: (workspaceId: string, file: File) => {
+    const form = new FormData();
+    form.append("file", file);
+    return api.post("/employees/import", form, {
+      headers: {
+        "X-Workspace-ID": workspaceId,
+        "Content-Type": "multipart/form-data",
       },
     });
   },

@@ -1,33 +1,38 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Sidebar } from "@/components/dashboard/sidebar";
 import { useAuthStore } from "@/store/auth";
+import { useAutoWorkspace } from "@/components/dashboard/use-auto-workspace";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
   const { accessToken } = useAuthStore();
-  const [ready, setReady] = useState(false);
+  useAutoWorkspace(); // auto-select first workspace if none is active
 
-  // On mount: synchronously read localStorage — no race with Zustand hydration
-  useEffect(() => {
+  // useLayoutEffect is client-only — no hydration mismatch.
+  // Runs synchronously before paint so there's no visible flash.
+  const [checked, setChecked] = useState(false);
+  const [hasToken, setHasToken] = useState(false);
+
+  useLayoutEffect(() => {
     const token = localStorage.getItem("access_token");
+    setHasToken(!!token);
+    setChecked(true);
     if (!token) {
       router.replace("/login");
-    } else {
-      setReady(true);
     }
-  }, [router]);
+  }, []); // runs once on mount
 
-  // React to logout (clearAuth removes the token from the store)
+  // React to logout (clearAuth removes token from store + localStorage)
   useEffect(() => {
-    if (ready && !accessToken) {
+    if (checked && !accessToken && !localStorage.getItem("access_token")) {
       router.replace("/login");
     }
-  }, [ready, accessToken, router]);
+  }, [checked, accessToken, router]);
 
-  if (!ready) return null;
+  if (!checked || !hasToken) return null;
 
   return (
     <div className="flex h-screen overflow-hidden">

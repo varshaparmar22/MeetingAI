@@ -365,3 +365,86 @@ def process_meeting_file(meeting_id: str, s3_key: str, db_session: Session) -> d
             "success": False,
             "error": str(e),
         }
+
+
+def send_assignment_emails(meeting_id: str, db_session: Session) -> dict:
+    """
+    Send assignment emails for a meeting's pending ActionAssignment rows.
+
+    Groups rows by recipient so each employee gets ONE email listing all
+    their action items. Per-recipient failures are recorded on the rows
+    (status "failed" + error) rather than raised — the queue only retries
+    on exceptions, and the Send button doubles as the retry path.
+
+    Args:
+        meeting_id: Meeting database ID
+        db_session: Database session
+
+    Returns:
+        {"success": bool, "sent": int, "failed": int, "error": str}
+    """
+    from datetime import datetime, timezone
+    from app.domain.enums import AssignmentStatus
+    from app.infrastructure.models import ActionAssignment, Meeting
+
+    meeting = db_session.query(Meeting).filter(Meeting.id == meeting_id).first()
+    pending = db_session.query(ActionAssignment).filter(
+        ActionAssignment.meeting_id == meeting_id,
+        ActionAssignment.status == AssignmentStatus.PENDING,
+    ).order_by(ActionAssignment.action_index).all()
+
+    if not meeting or not pending:
+        return {"success": True, "sent": 0, "failed": 0}
+
+    try:
+        from app.services.email_factory import get_email_service
+        email_svc = get_email_service()
+    except Exception as e:
+        logger.error(f"Email service unavailable for meeting {meeting_id}: {e}")
+        for a in pending:
+            a.status = AssignmentStatus.FAILED
+            a.error = str(e)
+        db_session.commit()
+        return {"success": False, "error": str(e)}
+
+    by_recipient: dict = {}
+    for a in pending:
+        by_recipient.setdefault(a.employee_email, []).append(a)
+
+    sent = failed = 0
+    for email_addr, rows in by_recipient.items():
+        lines = []
+        for a in rows:
+            raw = (meeting.action_items or [])[a.action_index] if a.action_index < len(meeting.action_items or []) else None
+            deadline = raw.get("deadline") or raw.get("due") if isinstance(raw, dict) else None
+            lines.append(f"  - {a.action_text}" + (f" (deadline: {deadline})" if deadline else ""))
+
+        body = (
+            f"Hi {rows[0].employee_name},\n\n"
+            f"You were assigned the following action item(s) in the meeting \"{meeting.title}\":\n\n"
+            + "\n".join(lines)
+            + "\n\nThis assignment was generated from the meeting summary by MeetingMind AI.\n"
+        )
+
+        result = email_svc.send(
+            to=email_addr,
+            subject=f"Action items from meeting: {meeting.title}",
+            body_text=body,
+        )
+
+        now = datetime.now(timezone.utc)
+        for a in rows:
+            if result["success"]:
+                a.status = AssignmentStatus.SENT
+                a.sent_at = now
+                a.error = None
+                sent += 1
+            else:
+                a.status = AssignmentStatus.FAILED
+                a.error = result.get("error")
+                failed += 1
+        # Commit per recipient so partial progress survives a crash mid-batch.
+        db_session.commit()
+
+    logger.info(f"Assignment emails for meeting {meeting_id}: {sent} sent, {failed} failed")
+    return {"success": failed == 0, "sent": sent, "failed": failed}

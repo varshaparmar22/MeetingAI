@@ -17,6 +17,11 @@ class SubscriptionPlan(str, enum.Enum):
     BUSINESS = "business"
     ENTERPRISE = "enterprise"
 
+class AssignmentStatus(str, enum.Enum):
+    PENDING = "pending"   # queued for the email worker
+    SENT = "sent"
+    FAILED = "failed"
+
 class SubscriptionStatus(str, enum.Enum):
     ACTIVE = "active"          # paid & current (Free is always active)
     TRIALING = "trialing"

@@ -17,7 +17,7 @@ from app.core.exceptions import (
 )
 from app.api.v1.router import api_router
 from app.services.db_job_queue import db_job_queue
-from app.services.db_workers import process_meeting_file
+from app.services.db_workers import process_meeting_file, send_assignment_emails
 from app.infrastructure.database import SessionLocal
 
 logger = logging.getLogger(__name__)
@@ -36,11 +36,21 @@ def _process_meeting_job(meeting_id: str, s3_key: str) -> dict:
         db.close()
 
 
+def _send_assignment_emails_job(meeting_id: str) -> dict:
+    """Worker entrypoint for assignment emails (opens its own DB session)."""
+    db = SessionLocal()
+    try:
+        return send_assignment_emails(meeting_id, db)
+    finally:
+        db.close()
+
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     # Startup: ensure the async_jobs table exists, register workers, start the poller.
     db_job_queue.init_db()
     db_job_queue.register_worker("process_meeting_file", _process_meeting_job)
+    db_job_queue.register_worker("send_assignment_emails", _send_assignment_emails_job)
     worker_task = asyncio.create_task(
         db_job_queue.start_worker(poll_interval=5, batch_size=10)
     )

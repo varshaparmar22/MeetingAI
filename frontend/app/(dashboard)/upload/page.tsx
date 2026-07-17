@@ -8,7 +8,7 @@ export default function UploadPage() {
     <>
       <TopNav title="Upload Meeting" />
       <main className="flex-1 overflow-y-auto p-6">
-        <div className="mx-auto max-w-xl">
+        <div className="max-w-3xl">
           <div className="mb-5">
             <h2 className="text-lg font-semibold text-gray-900">Upload a Recording</h2>
             <p className="text-sm text-gray-500 mt-0.5">

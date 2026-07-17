@@ -11,8 +11,8 @@ import { Input } from "@/components/ui/input";
 
 interface Meeting {
   id: string;
-  title: string;
-  status: string;
+  title: string | null;
+  status: string | null;
   created_at: string;
   original_filename?: string;
 }
@@ -37,14 +37,16 @@ export function MeetingList() {
     queryKey: ["meetings", activeWorkspaceId],
     queryFn: () => meetingApi.list(activeWorkspaceId!),
     enabled: !!activeWorkspaceId,
+    retry: false,
     // Keep refreshing while any meeting is still being processed.
     refetchInterval: (query) => {
       const meetings = (query.state.data as { data: Meeting[] } | undefined)?.data ?? [];
       const anyProcessing = meetings.some((m) =>
-        ["processing", "uploaded"].includes(m.status?.toLowerCase())
+        ["processing", "uploaded"].includes((m.status ?? "uploaded").toLowerCase())
       );
-      return anyProcessing ? 5000 : false;
+      return anyProcessing ? 4000 : false;
     },
+    refetchIntervalInBackground: true,
   });
 
   if (!activeWorkspaceId) {
@@ -91,9 +93,11 @@ export function MeetingList() {
   const filtered = meetings.filter((m) => {
     const matchesSearch =
       !query ||
-      m.title.toLowerCase().includes(query) ||
+      (m.title ?? "").toLowerCase().includes(query) ||
       (m.original_filename?.toLowerCase().includes(query) ?? false);
-    const matchesStatus = statusFilter === "all" || m.status.toLowerCase() === statusFilter;
+    const matchesStatus =
+      statusFilter === "all" ||
+      (m.status ?? "uploaded").toLowerCase() === statusFilter;
     return matchesSearch && matchesStatus;
   });
 
@@ -143,7 +147,8 @@ export function MeetingList() {
             </thead>
             <tbody className="divide-y divide-gray-100">
               {filtered.map((m) => {
-                const cfg = statusConfig[m.status.toLowerCase()] ?? statusConfig.uploaded;
+                const safeStatus = (m.status ?? "uploaded").toLowerCase();
+                const cfg = statusConfig[safeStatus] ?? statusConfig.uploaded;
                 return (
                   <tr
                     key={m.id}
@@ -156,7 +161,7 @@ export function MeetingList() {
                           <FileAudio className="h-4 w-4 text-emerald-600" />
                         </div>
                         <div className="min-w-0">
-                          <span className="block max-w-xs truncate font-medium text-gray-800">{m.title}</span>
+                          <span className="block max-w-xs truncate font-medium text-gray-800">{m.title ?? m.original_filename ?? "Untitled meeting"}</span>
                           {m.original_filename && <p className="truncate text-xs text-gray-400">{m.original_filename}</p>}
                         </div>
                       </div>

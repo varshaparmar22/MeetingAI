@@ -168,6 +168,9 @@ def test_token_refresh(client, user):
 
 
 def test_refresh_without_cookie_401(client):
+    # The session-scoped client persists cookies; any earlier register/login
+    # leaves a refresh_token in the jar which would make this succeed.
+    client.cookies.clear()
     r = client.post(f"{BASE}/refresh")
     assert r.status_code == 401
 

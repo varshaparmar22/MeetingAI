@@ -6,13 +6,16 @@ from sqlalchemy.orm import Session
 
 from app.api import deps
 from app.api.v1.schemas.meetings import MeetingResponse
-from app.infrastructure.models import Workspace, Meeting
+from app.api.v1.schemas.employees import AssignmentsResponse, SendResult
+from app.infrastructure.models import User, Workspace, Meeting
 from app.services.meeting_service import meeting_service
 from app.services.s3_factory import get_s3_instance
 from app.services.db_job_queue import db_job_queue
 from app.services.db_workers import process_meeting_file
 from app.services.cost_tracking_service import CostTrackingService
 from app.services.subscription_service import subscription_service
+from app.services.assignment_service import assignment_service
+from app.services.email_service import EmailNotConfiguredError
 from app.core.config import settings
 from app.core.exceptions import EntityNotFoundException
 from app.core.limiter import limiter
@@ -247,6 +250,46 @@ def get_meeting_job_status(
         "created_at": meeting.created_at,
         "updated_at": meeting.updated_at
     }
+
+
+@router.get("/{meeting_id}/assignments", response_model=AssignmentsResponse)
+def get_meeting_assignments(
+    meeting_id: str,
+    active_workspace: Workspace = Depends(deps.get_active_workspace),
+    db: Session = Depends(deps.get_db)
+):
+    """Match the meeting's action items against the employee directory.
+
+    Proposals (matched/ambiguous/unmatched) are computed on demand; rows that
+    were already queued or emailed come back as pending/sent/failed.
+    """
+    return assignment_service.get_assignments(
+        db, workspace_id=active_workspace.id, meeting_id=meeting_id
+    )
+
+
+@router.post("/{meeting_id}/assignments/send", response_model=SendResult, status_code=status.HTTP_202_ACCEPTED)
+@limiter.limit("10/minute")
+async def send_meeting_assignments(
+    request: Request,
+    meeting_id: str,
+    current_user: User = Depends(deps.get_current_user),
+    active_workspace: Workspace = Depends(deps.get_active_workspace),
+    db: Session = Depends(deps.get_db)
+):
+    """Queue assignment emails for all matched action items (owner/admin only).
+
+    Re-clicking retries previously failed rows; already-sent rows are never re-emailed.
+    """
+    try:
+        return await assignment_service.send_assignments(
+            db,
+            workspace_id=active_workspace.id,
+            user_id=current_user.id,
+            meeting_id=meeting_id,
+        )
+    except EmailNotConfiguredError as e:
+        raise HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(e))
 
 
 @router.delete("/{meeting_id}", status_code=status.HTTP_204_NO_CONTENT)

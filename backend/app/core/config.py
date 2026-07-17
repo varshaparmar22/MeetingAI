@@ -75,6 +75,15 @@ class Settings(BaseSettings):
     # Where Stripe Checkout / Customer Portal send the user back to.
     FRONTEND_URL: str = "http://localhost:3000"
 
+    # Email sending (assignment notification emails)
+    # "smtp" — Gmail app password (dev/demo default); "ses" — AWS SES (reuses AWS creds)
+    EMAIL_SERVICE: str = "smtp"
+    SMTP_HOST: str = "smtp.gmail.com"
+    SMTP_PORT: int = 587
+    SMTP_USER: str | None = None
+    SMTP_PASSWORD: str | None = None
+    EMAIL_FROM: str | None = None  # defaults to SMTP_USER; required (verified identity) for SES
+
     # Whisper Configuration
     USE_LOCAL_WHISPER_FOR_DEV: bool = True  # Use free local model in development
     WHISPER_LOCAL_MODEL: str = "base"  # base, small, medium, large

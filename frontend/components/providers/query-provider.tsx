@@ -9,7 +9,11 @@ export function QueryProvider({ children }: { children: React.ReactNode }) {
     () =>
       new QueryClient({
         defaultOptions: {
-          queries: { staleTime: 30_000, retry: 1 },
+          queries: {
+            staleTime: 0,          // always refetch on navigation
+            retry: false,          // don't silently retry failed requests
+            refetchOnWindowFocus: false, // avoid extra requests when switching tabs
+          },
         },
       })
   );

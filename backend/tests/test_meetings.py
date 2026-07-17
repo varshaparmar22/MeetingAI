@@ -167,25 +167,37 @@ def test_upload_appears_in_list(client, workspace, user):
 
 
 # ── transcript / summary (before processing) ─────────────────────────────────
+# Seed the meeting directly (no job enqueued) so the background worker can't
+# race the assertion by finishing transcription/summarization first.
+
+def _seed_processing_meeting(workspace_id):
+    from app.infrastructure.database import SessionLocal
+    from app.infrastructure.models import Meeting
+
+    db = SessionLocal()
+    try:
+        meeting = Meeting(
+            workspace_id=workspace_id,
+            title="Not Ready Yet",
+            original_filename="pending.wav",
+            status="processing",
+        )
+        db.add(meeting)
+        db.commit()
+        db.refresh(meeting)
+        return str(meeting.id)
+    finally:
+        db.close()
+
 
 def test_get_transcript_before_ready_202(client, workspace, user):
-    up = client.post(
-        f"{BASE}/upload",
-        headers=_ws_headers(user, workspace),
-        files={"file": ("trans.wav", minimal_wav(), "audio/wav")},
-    )
-    meeting_id = up.json()["id"]
+    meeting_id = _seed_processing_meeting(workspace["id"])
     r = client.get(f"{BASE}/{meeting_id}/transcript", headers=_ws_headers(user, workspace))
     assert r.status_code == 202
 
 
 def test_get_summary_before_ready_202(client, workspace, user):
-    up = client.post(
-        f"{BASE}/upload",
-        headers=_ws_headers(user, workspace),
-        files={"file": ("summ.wav", minimal_wav(), "audio/wav")},
-    )
-    meeting_id = up.json()["id"]
+    meeting_id = _seed_processing_meeting(workspace["id"])
     r = client.get(f"{BASE}/{meeting_id}/summary", headers=_ws_headers(user, workspace))
     assert r.status_code == 202
 

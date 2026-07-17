@@ -1,12 +1,12 @@
 from datetime import datetime
 import uuid
 from typing import List, Optional
-from sqlalchemy import String, Boolean, ForeignKey, DateTime, Enum, Text, JSON, BigInteger, Float
+from sqlalchemy import String, Boolean, ForeignKey, DateTime, Enum, Text, JSON, BigInteger, Float, Integer, UniqueConstraint
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 from sqlalchemy.sql import func
 
-from app.domain.enums import WorkspaceRole, MeetingStatus, SubscriptionPlan, SubscriptionStatus
+from app.domain.enums import WorkspaceRole, MeetingStatus, SubscriptionPlan, SubscriptionStatus, AssignmentStatus
 
 class Base(DeclarativeBase):
     pass
@@ -121,6 +121,49 @@ class Subscription(Base):
 
     # Relationships
     workspace: Mapped["Workspace"] = relationship(back_populates="subscription")
+
+
+class Employee(Base):
+    """Workspace employee directory entry (not a platform user account)."""
+    __tablename__ = "employees"
+    __table_args__ = (UniqueConstraint("workspace_id", "email", name="uq_employees_workspace_email"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    workspace_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("workspaces.id", ondelete="CASCADE"), nullable=False, index=True)
+    name: Mapped[str] = mapped_column(String(200), nullable=False)
+    email: Mapped[str] = mapped_column(String(255), nullable=False)
+    department: Mapped[Optional[str]] = mapped_column(String(100), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), onupdate=func.now(), nullable=False)
+
+
+class ActionAssignment(Base):
+    """Send record for one meeting action item emailed to one employee.
+
+    Only pending/sent/failed records are persisted — proposals are computed
+    on demand. Employee name/email are snapshotted so the audit trail
+    survives directory edits/deletions.
+    """
+    __tablename__ = "action_assignments"
+    __table_args__ = (UniqueConstraint("meeting_id", "action_index", name="uq_assignments_meeting_action"),)
+
+    id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
+    meeting_id: Mapped[uuid.UUID] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("meetings.id", ondelete="CASCADE"), nullable=False, index=True)
+    action_index: Mapped[int] = mapped_column(Integer, nullable=False)
+    employee_id: Mapped[Optional[uuid.UUID]] = mapped_column(PG_UUID(as_uuid=True), ForeignKey("employees.id", ondelete="SET NULL"), nullable=True)
+    employee_name: Mapped[str] = mapped_column(String(200), nullable=False)
+    employee_email: Mapped[str] = mapped_column(String(255), nullable=False)
+    action_text: Mapped[str] = mapped_column(Text, nullable=False)
+    status: Mapped[AssignmentStatus] = mapped_column(
+        Enum(
+            AssignmentStatus, name="assignment_status", native_enum=False,
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        default=AssignmentStatus.PENDING, nullable=False,
+    )
+    error: Mapped[Optional[str]] = mapped_column(Text, nullable=True)
+    sent_at: Mapped[Optional[datetime]] = mapped_column(DateTime(timezone=True), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
 
 class TranscriptCache(Base):

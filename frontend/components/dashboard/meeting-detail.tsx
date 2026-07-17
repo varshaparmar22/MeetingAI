@@ -12,6 +12,7 @@ import { useAuthStore } from "@/store/auth";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { AssignmentsCard } from "@/components/dashboard/assignments-card";
 
 // Action items may arrive as plain strings or structured objects from the LLM.
 type ActionItem =
@@ -261,6 +262,11 @@ export function MeetingDetail({ meetingId }: { meetingId: string }) {
             </ul>
           </CardContent>
         </Card>
+      )}
+
+      {/* Work assignments — match action items to employees & send emails */}
+      {m.status.toLowerCase() === "completed" && actions.length > 0 && (
+        <AssignmentsCard meetingId={m.id} />
       )}
 
       {/* Key topics */}
