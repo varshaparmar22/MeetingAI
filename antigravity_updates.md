@@ -1,10 +1,101 @@
-﻿# Antigravity AI — Change Log
+# Antigravity AI — Change Log
 
 > Tracks every code change made by Antigravity AI in this project.
 > File, exact lines changed, before/after, and reason for each change.
 > **Newest session first.**
 
 ---
+
+## 2026-07-20 (IST) — Session 4
+
+### Improvement: Transcript display — proper paragraphs, speaker badges, expand/collapse
+
+**Problem:** The transcript on the meeting detail page rendered as one massive paragraph — no line breaks, no speaker separation, just a wall of text inside a single `<p>` tag.
+
+**Solution:** Replaced the raw `<p>` dump with a new `FormattedTranscript` component that intelligently parses and formats the transcript text.
+
+---
+
+### FILE — `frontend/components/dashboard/meeting-detail.tsx`
+
+Full path: `c:\Users\Varsha Parmar\My-Projects\Fiverr-SAAS\Meeting-MasterMind-AI\frontend\components\dashboard\meeting-detail.tsx`
+
+#### Change 1 — Line 3 | Add: useMemo import
+
+BEFORE:
+  import { useState } from "react";
+
+AFTER:
+  import { useState, useMemo } from "react";
+
+Why: `useMemo` is used to memoize the parsed transcript blocks and speaker color map so they don't recompute on every render.
+
+#### Change 2 — Line 9 | Add: new icon imports
+
+ADDED to lucide-react import:
+  ChevronDown, ChevronUp, MessageSquareText
+
+Why: ChevronDown/Up for the expand/collapse toggle button. MessageSquareText for speaker label badges.
+
+#### Change 3 — Lines 76-265 (new code block) | Feature: Transcript formatting engine
+
+ADDED the following new code between the `CopyButton` component and `MeetingDetail`:
+
+1. **`speakerColors`** — array of 6 rotating color palettes (blue, violet, amber, rose, teal, indigo) with bg/border/text/dot classes for speaker badges.
+
+2. **`TranscriptBlock` interface** — `{ speaker: string | null, text: string }` — one parsed paragraph.
+
+3. **`parseTranscript(raw)` function** — smart parser that handles:
+   - Double-newline separated paragraphs → each becomes a block
+   - `[Speaker N]:` / `Speaker N:` labels → extracted into `speaker` field
+   - Single long paragraph with no breaks → split by sentence boundaries (3 per paragraph)
+   - Single newline-separated lines → grouped into chunks of 4
+
+4. **`FormattedTranscript` component** — renders the parsed blocks with:
+   - Color-coded speaker badges with dot indicators
+   - Left border accent for speaker paragraphs
+   - Collapse to 8 blocks when long, with gradient fade overlay
+   - "Show full transcript (N paragraphs)" / "Show less" toggle button
+
+#### Change 4 — Lines 307-311 → replaced with single line | Fix: Swap raw `<p>` for FormattedTranscript
+
+BEFORE:
+  <div className="relative">
+    <p className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-4 text-sm leading-relaxed text-gray-600">
+      {m.transcript}
+    </p>
+  </div>
+
+AFTER:
+  <FormattedTranscript transcript={m.transcript} />
+
+Why: The old `<p>` tag with `whitespace-pre-wrap` only respected existing newlines — if the transcript had none (common with Whisper output), everything appeared as one block. The new component actively splits and formats the text.
+
+#### Change 5 — Line 331 | Fix: Reduce excessive left/right padding
+
+BEFORE:
+  <div className="mx-auto max-w-3xl space-y-5">
+
+AFTER:
+  <div className="mx-auto max-w-5xl space-y-5">
+
+Why: `max-w-3xl` (768px) left large unused gaps on both sides. `max-w-5xl` (1024px) fills more of the screen.
+
+---
+
+## Summary Table (Session 4)
+
+| Date       | File                  | Line(s)     | Type        | Impact                                                    |
+|------------|-----------------------|-------------|-------------|-----------------------------------------------------------|
+| 2026-07-20 | meeting-detail.tsx    | 3           | Addition    | useMemo import for parsed transcript memoization          |
+| 2026-07-20 | meeting-detail.tsx    | 9           | Addition    | ChevronDown/Up, MessageSquareText icon imports            |
+| 2026-07-20 | meeting-detail.tsx    | 76-265      | Feature     | parseTranscript + FormattedTranscript + speakerColors     |
+| 2026-07-20 | meeting-detail.tsx    | 307-311     | Improvement | Raw `<p>` replaced with FormattedTranscript component     |
+| 2026-07-20 | meeting-detail.tsx    | 331         | UI fix      | max-w-3xl → max-w-5xl, reduced side padding               |
+
+---
+
+
 
 ## 2026-07-16 (IST) — Session 3
 
@@ -307,5 +398,5 @@ REMOVED: entire if (success) { ... } block (unreachable after redirect change)
 
 ---
 
-*Last updated: 2026-07-16 by Antigravity AI*
+*Last updated: 2026-07-20 by Antigravity AI*
 *Add new sessions at the TOP of this file (newest-first).*

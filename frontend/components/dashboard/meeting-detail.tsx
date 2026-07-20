@@ -1,11 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowLeft, FileAudio, Clock, CheckCircle, XCircle, Loader2,
   Trash2, ListTodo, Tags, FileText, Copy, Check, User, CalendarClock,
+  ChevronDown, ChevronUp, MessageSquareText,
 } from "lucide-react";
 import { meetingApi } from "@/lib/api";
 import { useAuthStore } from "@/store/auth";
@@ -75,6 +76,193 @@ function CopyButton({ text, label = "Copy" }: { text: string; label?: string }) 
   );
 }
 
+// ---------- Transcript formatting helpers ----------
+
+/** Rotating palette for speaker label badges. */
+const speakerColors = [
+  { bg: "bg-blue-50", border: "border-blue-200", text: "text-blue-700", dot: "bg-blue-500" },
+  { bg: "bg-violet-50", border: "border-violet-200", text: "text-violet-700", dot: "bg-violet-500" },
+  { bg: "bg-amber-50", border: "border-amber-200", text: "text-amber-700", dot: "bg-amber-500" },
+  { bg: "bg-rose-50", border: "border-rose-200", text: "text-rose-700", dot: "bg-rose-500" },
+  { bg: "bg-teal-50", border: "border-teal-200", text: "text-teal-700", dot: "bg-teal-500" },
+  { bg: "bg-indigo-50", border: "border-indigo-200", text: "text-indigo-700", dot: "bg-indigo-500" },
+];
+
+interface TranscriptBlock {
+  speaker: string | null;   // e.g. "Speaker 1" or null for plain text
+  text: string;             // the paragraph content (trimmed)
+}
+
+/**
+ * Parse raw transcript into structured blocks.
+ *
+ * Handles several common formats:
+ *  - Speaker labels on their own line:  "[Speaker 1]:\nHello …"
+ *  - Speaker labels inline:             "[Speaker 1]: Hello …"
+ *  - Paragraphs separated by blank lines
+ *  - Long single-paragraph text (split by sentences for readability)
+ */
+function parseTranscript(raw: string): TranscriptBlock[] {
+  const blocks: TranscriptBlock[] = [];
+
+  // Pattern: "[Speaker N]:" or "Speaker N:" (optionally with brackets)
+  const speakerRe = /^\[?([Ss]peaker\s*\d+)\]?\s*[:\-–—]\s*/;
+
+  // First split by double newlines (paragraph breaks)
+  const paragraphs = raw.split(/\n\s*\n/).map((p) => p.trim()).filter(Boolean);
+
+  if (paragraphs.length > 1) {
+    // Multi-paragraph transcript
+    for (const para of paragraphs) {
+      const match = para.match(speakerRe);
+      if (match) {
+        blocks.push({ speaker: match[1], text: para.slice(match[0].length).trim() });
+      } else {
+        blocks.push({ speaker: null, text: para });
+      }
+    }
+  } else {
+    // Single block — try splitting by speaker labels within the text
+    const lineSplitRe = /(?:^|\n)\[?([Ss]peaker\s*\d+)\]?\s*[:\-–—]\s*/g;
+    let lastIdx = 0;
+    let lastSpeaker: string | null = null;
+    let foundSpeaker = false;
+
+    let match: RegExpExecArray | null;
+    while ((match = lineSplitRe.exec(raw)) !== null) {
+      foundSpeaker = true;
+      // Push text before this speaker label
+      const before = raw.slice(lastIdx, match.index).trim();
+      if (before) {
+        blocks.push({ speaker: lastSpeaker, text: before });
+      }
+      lastSpeaker = match[1];
+      lastIdx = match.index + match[0].length;
+    }
+
+    if (foundSpeaker) {
+      // Push remaining text after the last speaker label
+      const remaining = raw.slice(lastIdx).trim();
+      if (remaining) {
+        blocks.push({ speaker: lastSpeaker, text: remaining });
+      }
+    } else {
+      // No speaker labels and no paragraph breaks — split by single newlines
+      const lines = raw.split(/\n/).map((l) => l.trim()).filter(Boolean);
+      if (lines.length > 1) {
+        // Group consecutive lines into paragraphs of ~3-5 sentences
+        const LINES_PER_PARA = 4;
+        for (let i = 0; i < lines.length; i += LINES_PER_PARA) {
+          const chunk = lines.slice(i, i + LINES_PER_PARA).join(" ");
+          blocks.push({ speaker: null, text: chunk });
+        }
+      } else {
+        // Truly one giant string — split by sentence boundaries for readability
+        const sentences = raw.match(/[^.!?]+[.!?]+(?:\s|$)/g);
+        if (sentences && sentences.length > 3) {
+          const SENTS_PER_PARA = 3;
+          for (let i = 0; i < sentences.length; i += SENTS_PER_PARA) {
+            const chunk = sentences.slice(i, i + SENTS_PER_PARA).join("").trim();
+            if (chunk) blocks.push({ speaker: null, text: chunk });
+          }
+        } else {
+          blocks.push({ speaker: null, text: raw.trim() });
+        }
+      }
+    }
+  }
+
+  return blocks;
+}
+
+/** Formatted Transcript component with speaker badges and expand/collapse. */
+function FormattedTranscript({ transcript }: { transcript: string }) {
+  const [expanded, setExpanded] = useState(false);
+
+  const blocks = useMemo(() => parseTranscript(transcript), [transcript]);
+
+  // Build a speaker → color map
+  const speakerColorMap = useMemo(() => {
+    const map = new Map<string, (typeof speakerColors)[0]>();
+    let colorIdx = 0;
+    for (const block of blocks) {
+      if (block.speaker && !map.has(block.speaker)) {
+        map.set(block.speaker, speakerColors[colorIdx % speakerColors.length]);
+        colorIdx++;
+      }
+    }
+    return map;
+  }, [blocks]);
+
+  const COLLAPSED_LIMIT = 8;
+  const isLong = blocks.length > COLLAPSED_LIMIT;
+  const visibleBlocks = expanded || !isLong ? blocks : blocks.slice(0, COLLAPSED_LIMIT);
+  const hasSpeakers = speakerColorMap.size > 0;
+
+  return (
+    <div className="space-y-0.5">
+      <div
+        className={`rounded-lg bg-gray-50 px-4 py-3 ${
+          !expanded && isLong ? "max-h-[32rem] overflow-hidden relative" : ""
+        }`}
+      >
+        <div className="space-y-4">
+          {visibleBlocks.map((block, i) => {
+            const color = block.speaker ? speakerColorMap.get(block.speaker) : null;
+            return (
+              <div key={i} className={hasSpeakers ? "pl-0" : ""}>
+                {block.speaker && color && (
+                  <div className="mb-1.5 flex items-center gap-2">
+                    <span className={`inline-flex h-2 w-2 rounded-full ${color.dot}`} />
+                    <span
+                      className={`inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-semibold ${color.bg} ${color.border} ${color.text}`}
+                    >
+                      <MessageSquareText className="h-3 w-3" />
+                      {block.speaker}
+                    </span>
+                  </div>
+                )}
+                <p
+                  className={`text-sm leading-relaxed text-gray-700 ${
+                    block.speaker ? "ml-4 border-l-2 border-gray-200 pl-3" : ""
+                  }`}
+                >
+                  {block.text}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Fade overlay when collapsed */}
+        {!expanded && isLong && (
+          <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-gradient-to-t from-gray-50 to-transparent" />
+        )}
+      </div>
+
+      {/* Expand / Collapse toggle */}
+      {isLong && (
+        <button
+          onClick={() => setExpanded((prev) => !prev)}
+          className="flex w-full items-center justify-center gap-1 rounded-b-lg border border-t-0 border-gray-200 bg-white py-2 text-xs font-medium text-gray-500 transition-colors hover:bg-gray-50 hover:text-emerald-600"
+        >
+          {expanded ? (
+            <>
+              <ChevronUp className="h-3.5 w-3.5" /> Show less
+            </>
+          ) : (
+            <>
+              <ChevronDown className="h-3.5 w-3.5" /> Show full transcript ({blocks.length} paragraphs)
+            </>
+          )}
+        </button>
+      )}
+    </div>
+  );
+}
+
+// ---------- Main component ----------
+
 export function MeetingDetail({ meetingId }: { meetingId: string }) {
   const router = useRouter();
   const qc = useQueryClient();
@@ -141,7 +329,7 @@ export function MeetingDetail({ meetingId }: { meetingId: string }) {
   };
 
   return (
-    <div className="mx-auto max-w-3xl space-y-5">
+    <div className="mx-auto max-w-5xl space-y-5">
       {/* Header */}
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
@@ -305,11 +493,7 @@ export function MeetingDetail({ meetingId }: { meetingId: string }) {
             <CopyButton text={m.transcript} label="Copy all" />
           </CardHeader>
           <CardContent>
-            <div className="relative">
-              <p className="max-h-96 overflow-y-auto whitespace-pre-wrap rounded-lg bg-gray-50 p-4 text-sm leading-relaxed text-gray-600">
-                {m.transcript}
-              </p>
-            </div>
+            <FormattedTranscript transcript={m.transcript} />
           </CardContent>
         </Card>
       )}
