@@ -279,7 +279,8 @@ class DBJobQueue:
                     if asyncio.iscoroutinefunction(worker_func):
                         result = await worker_func(*args, **kwargs)
                     else:
-                        result = worker_func(*args, **kwargs)
+                        from starlette.concurrency import run_in_threadpool
+                        result = await run_in_threadpool(worker_func, *args, **kwargs)
 
                     # Mark as completed
                     job.status = JobStatusEnum.COMPLETED
