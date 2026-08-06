@@ -1,5 +1,6 @@
 import os
 import io
+import logging
 from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, Request, UploadFile, File, Form, status
 from sqlalchemy.orm import Session
@@ -7,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.api import deps
 from app.api.v1.schemas.meetings import MeetingResponse
 from app.api.v1.schemas.employees import AssignmentsResponse, SendResult
+from app.api.v1.schemas.chat import ChatRequest, ChatResponse
 from app.infrastructure.models import User, Workspace, Meeting
 from app.services.meeting_service import meeting_service
 from app.services.s3_factory import get_s3_instance
@@ -16,9 +18,12 @@ from app.services.cost_tracking_service import CostTrackingService
 from app.services.subscription_service import subscription_service
 from app.services.assignment_service import assignment_service
 from app.services.email_service import EmailNotConfiguredError
+from app.services.chat_service import chat_with_transcript
 from app.core.config import settings
 from app.core.exceptions import EntityNotFoundException
 from app.core.limiter import limiter
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
@@ -328,3 +333,54 @@ def delete_meeting(
             status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
             detail=f"Failed to delete meeting: {str(e)}"
         )
+
+
+@router.post("/{meeting_id}/chat", response_model=ChatResponse)
+@limiter.limit("30/minute")
+async def chat_with_meeting(
+    request: Request,
+    meeting_id: str,
+    body: ChatRequest,
+    active_workspace: Workspace = Depends(deps.get_active_workspace),
+    db: Session = Depends(deps.get_db),
+):
+    """Ask a question about the meeting transcript using RAG.
+
+    The question is answered using retrieval-augmented generation over
+    the transcript — chunks are embedded, the most relevant ones are
+    retrieved, and a local LLM generates the answer.
+    """
+    meeting = db.query(Meeting).filter(
+        Meeting.id == meeting_id,
+        Meeting.workspace_id == active_workspace.id,
+        Meeting.deleted_at.is_(None),
+    ).first()
+
+    if not meeting:
+        raise EntityNotFoundException(f"Meeting {meeting_id} not found")
+
+    if not meeting.transcript:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="This meeting has no transcript yet. Wait for processing to complete.",
+        )
+
+    # Convert history to plain dicts
+    history = None
+    if body.history:
+        history = [{"role": m.role, "content": m.content} for m in body.history]
+
+    try:
+        result = await chat_with_transcript(
+            transcript=meeting.transcript,
+            question=body.question,
+            history=history,
+        )
+        return result
+    except Exception as e:
+        logger.error(f"Chat RAG error for meeting {meeting_id}: {e}")
+        raise HTTPException(
+            status_code=status.HTTP_502_BAD_GATEWAY,
+            detail=f"Failed to generate answer. Make sure Ollama is running. Error: {str(e)}",
+        )
+

@@ -100,6 +100,11 @@ class Settings(BaseSettings):
     AWS_TRANSCRIBE_LANGUAGE_OPTIONS: str = ""
     AWS_TRANSCRIBE_OUTPUT_PREFIX: str = "transcribe-output"  # S3 prefix for result JSON files
 
+    # RAG Chat (meeting Q&A via Ollama)
+    OLLAMA_BASE_URL: str = "http://localhost:11434"  # Ollama server address
+    CHAT_EMBEDDING_MODEL: str = "nomic-embed-text:latest"  # embedding model for RAG retrieval
+    CHAT_LLM_MODEL: str = "llama3.1:latest"  # chat model for RAG answer generation
+
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
         if self.DATABASE_URL:

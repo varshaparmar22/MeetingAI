@@ -17,3 +17,4 @@ anthropic==0.111.0
 stripe==15.2.1
 slowapi==0.1.10
 openpyxl==3.1.5
+numpy

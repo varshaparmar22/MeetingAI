@@ -146,6 +146,11 @@ export const meetingApi = {
       },
     });
   },
+  chat: (
+    workspaceId: string,
+    meetingId: string,
+    body: { question: string; history?: Array<{ role: string; content: string }> }
+  ) => api.post(`/meetings/${meetingId}/chat`, body, wsHeader(workspaceId)),
 };
 
 // ── Employees ─────────────────────────────────────────────────────────────────

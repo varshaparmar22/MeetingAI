@@ -12,11 +12,31 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
+def _setup_ffmpeg_env():
+    """Ensure ffmpeg.exe is available and added to PATH for Whisper on Windows."""
+    try:
+        import imageio_ffmpeg
+        ffmpeg_exe = imageio_ffmpeg.get_ffmpeg_exe()
+        ffmpeg_dir = os.path.dirname(ffmpeg_exe)
+
+        # Whisper specifically executes `ffmpeg`, so ensure `ffmpeg.exe` alias exists
+        ffmpeg_target = os.path.join(ffmpeg_dir, "ffmpeg.exe")
+        if not os.path.exists(ffmpeg_target) and os.path.exists(ffmpeg_exe):
+            import shutil
+            shutil.copyfile(ffmpeg_exe, ffmpeg_target)
+
+        if ffmpeg_dir not in os.environ["PATH"]:
+            os.environ["PATH"] = ffmpeg_dir + os.path.pathsep + os.environ["PATH"]
+    except Exception as e:
+        logger.warning(f"Could not setup imageio-ffmpeg: {e}")
+
+
 # Environment detection
 USE_LOCAL_WHISPER = settings.ENVIRONMENT == "development"
 
 if USE_LOCAL_WHISPER:
     try:
+        _setup_ffmpeg_env()
         import whisper
         logger.info("Using local Whisper model (development mode)")
     except ImportError:
@@ -41,6 +61,7 @@ class WhisperService:
 
         if self.use_local:
             try:
+                _setup_ffmpeg_env()
                 # Model size from config — use "small" or larger for good Hindi/Hinglish accuracy
                 self.model = whisper.load_model(settings.WHISPER_LOCAL_MODEL, device="cpu")
                 logger.info(f"Loaded local Whisper {settings.WHISPER_LOCAL_MODEL} model")
@@ -102,19 +123,18 @@ class WhisperService:
 
             logger.info(f"Transcribing via API: {audio_file_path}")
 
-            openai.api_key = settings.OPENAI_API_KEY
-
             # Get file size for cost calculation
             file_size = os.path.getsize(audio_file_path)
             estimated_duration_min = (file_size / (128 * 1000)) / 60  # Estimate from bitrate
 
+            client = openai.OpenAI(api_key=settings.OPENAI_API_KEY)
             with open(audio_file_path, "rb") as f:
-                response = openai.Audio.transcribe(
+                response = client.audio.transcriptions.create(
                     model="whisper-1",
                     file=f,
                 )
 
-            transcript = response["text"]
+            transcript = response.text
             cost = round(estimated_duration_min * 0.006, 4)
 
             logger.info(f"API transcription complete: {len(transcript)} chars, Cost: ${cost}")

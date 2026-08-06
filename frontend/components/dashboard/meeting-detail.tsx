@@ -14,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { AssignmentsCard } from "@/components/dashboard/assignments-card";
+import { MeetingChat } from "@/components/dashboard/meeting-chat";
 
 // Action items may arrive as plain strings or structured objects from the LLM.
 type ActionItem =
@@ -496,6 +497,11 @@ export function MeetingDetail({ meetingId }: { meetingId: string }) {
             <FormattedTranscript transcript={m.transcript} />
           </CardContent>
         </Card>
+      )}
+
+      {/* Chat with Meeting — RAG-powered Q&A */}
+      {m.status.toLowerCase() === "completed" && m.transcript && (
+        <MeetingChat meetingId={m.id} hasTranscript={!!m.transcript} />
       )}
 
       {/* Empty results state (done but nothing produced) */}
